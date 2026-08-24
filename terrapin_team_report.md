@@ -95,6 +95,7 @@ the review app, because the change renumbers all candidate boxes.
 sampling density; we recommend keeping the current setting and reporting
 counts as counts of *boxable* turtles.
 
+![Figure 1 — unboxed turtles](https://www.dropbox.com/scl/fi/smu9m7mtegk6dcsjbog43/Screenshot-2026-08-24-at-11.46.10-AM.png?rlkey=fxrzm31cg9b10krn4qy8z3x3c&raw=1)
 ---
 
 ## 3. The threshold decision (team input needed)
