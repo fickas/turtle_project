@@ -205,6 +205,7 @@ under the flight's conditions (season, tide, time of day) — the appropriate
 quantity for trend monitoring, provided conditions and threshold are held
 consistent.
 
+![Figure 1 — false negatives - actual turtles missed](https://www.dropbox.com/scl/fi/eev45mk6xoyct2v5hxhcq/ensemble_fn_sheet_p93-1.png?rlkey=mdpq4vrn23kbquxqpuje651zn&raw=1)
 ---
 
 ## 4. What happens next
