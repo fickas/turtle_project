@@ -1,8 +1,8 @@
 # Terrapin Detection Pipeline — Results on Verified Ground Truth and the Operating-Threshold Decision
 
-**Prepared by:** [NAME], Hop Skip Technologies
-**Date:** [DATE]
-**Status:** Results below are from the [DATE-OF-FINAL-RUN] evaluation on the
+**Prepared by:** Stephen Fickas, Hop Skip Technologies
+**Date:** August 24, 2026
+**Status:** Results below are from the August 23rd evaluation on the
 fully verified ground truth. All numbers are cross-validated (every score
 comes from a model that never trained on that image) and reproducible from
 archived run configurations.
@@ -11,21 +11,19 @@ archived run configurations.
 
 ## Summary
 
-Following the August 12 review, we re-verified every turtle annotation in the
+Following the August 12 review (zoom meeting), I re-verified every turtle annotation in the
 survey imagery, added a second detection model, and combined the two models
-into an ensemble. The headline result: at the recommended operating point the
-system shows **[PRECISION]** precision — roughly [9] of every [10] boxes it
-draws contain a turtle — while flagging **[N-CLEAN]/[N-EMPTY]** turtle-free
-images with zero boxes. This directly addresses the false-positive
-("empty-frame multiplier") concern raised at the review.
+into an ensemble. This report shows the results of the ensemble as a threshold table that trades Precision against Recall. It will be up to the team to decide the balance to go forward with, i.e., **the operating threshold** (Section 3).
+It will then be frozen so that counts are comparable across flights and years.
+
+The report also gives thumbnail images of various results along the way, including the turtles that were missed completely (never made it to the models for training), the turtles that were missed by the model (false negatives) at a specific threshold value, and the non-turtles that were classified as turtles (false positives) at that same threshold.
+
+One item in the results to pay attenion to is the "clean" percentage, in essence, the number of frames that contained no turtles and the subset of these frames where false positives were found. This is an important metric, given that the number of non-turtle frames vastly outnumbers the frames with turtles, so it is a large multiplier of the false-positive set if precision is set too low.
 
 The system's misses are not random: they concentrate almost entirely in
 turtles that the human reviewer independently flagged as marginal (barely
 visible, submerged, or camouflaged) during blind verification. On clearly
 visible turtles, the system finds **[UNFLAGGED-RECALL]%**.
-
-One decision is needed from the team: **the operating threshold** (Section 3).
-It will then be frozen so that counts are comparable across flights and years.
 
 ---
 
@@ -42,13 +40,8 @@ Every number in this report is relative to a re-verified reference set:
   flag — most terrapins visible from ~14 m altitude are marginal detections
   even for a careful human. This shapes everything below.
 
-Two findings from the verification process itself are worth the team's
-attention:
-
-1. **Label errors, not model weakness, drove much of the earlier poor
-   performance.** After correcting duplicated and disputed annotations, the
-   original CLIP-based scorer performed far better than previously reported.
-2. **The model found turtles the human review missed.** Auditing the
+One finding from the verification process itself are worth the team's
+attention: **The model found turtles the human review missed.** Auditing the
    system's highest-confidence "false positives" revealed [N-FOUND] genuine
    turtles absent from the ground truth, including [N-455] on an image
    previously classified as empty. These were confirmed at full resolution
@@ -57,7 +50,7 @@ attention:
    cross-checking loop working as intended.
 
 > **[IMAGE: FP-audit example — a model-found turtle, before/after
-> annotation]** `[DROPBOX-LINK-1]`
+> annotation]** `[[DROPBOX-LINK-1](https://www.dropbox.com/scl/fi/38y3pdc74u3zmeo776lb6/Screenshot-2026-08-21-at-11.34.49-AM.png?rlkey=ryw2r5dozk67rdw92seal72x0&raw=1)]`
 
 ---
 
