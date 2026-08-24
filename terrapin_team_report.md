@@ -50,7 +50,7 @@ attention: **The model found turtles the human review missed.** Auditing the
    cross-checking loop working as intended.
 
 > **[IMAGE: FP-audit example — a model-found turtle, before/after
-> annotation]** `[[DROPBOX-LINK-1](https://www.dropbox.com/scl/fi/38y3pdc74u3zmeo776lb6/Screenshot-2026-08-21-at-11.34.49-AM.png?rlkey=ryw2r5dozk67rdw92seal72x0&raw=1)]`
+> annotation]** `[(https://www.dropbox.com/scl/fi/38y3pdc74u3zmeo776lb6/Screenshot-2026-08-21-at-11.34.49-AM.png?rlkey=ryw2r5dozk67rdw92seal72x0&raw=1)]`
 
 ---
 
