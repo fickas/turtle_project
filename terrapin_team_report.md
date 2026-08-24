@@ -207,6 +207,8 @@ consistent.
 
 ### False negatives - actual turtles missed
 
+Note the score of each turtle. By moving the threshold, more turtles would be picked up. The problem is that more non-turtles would be picked up as well. It is a balancing act.
+
 ![Figure 2 — false negatives - actual turtles missed](https://www.dropbox.com/scl/fi/eev45mk6xoyct2v5hxhcq/ensemble_fn_sheet_p93-1.png?rlkey=mdpq4vrn23kbquxqpuje651zn&raw=1)
 
 ### False positives non_turtles counted as turtles
