@@ -104,18 +104,68 @@ The **threshold** — the score above which a box is shown to a reviewer — is
 a policy choice that trades how many turtles are found against how much junk
 a reviewer must dismiss. It belongs to the team, not to the software.
 
-How to read the table: each row is one possible threshold setting.
+How to read the tables: each row is one possible threshold setting.
 *Precision* = fraction of shown boxes that are real turtles. *Recall (boxed)*
-= fraction of boxed turtles found; *Recall (all)* = fraction of ALL verified
-turtles found (i.e., including the never-boxed misses from Section 2).
-*Clean empties* = turtle-free images with zero boxes.
+= fraction of boxed turtles found; 
+*Clean empties* = turtle-free images with zero false positives.
 
-| Setting | Precision | Recall (boxed) | Recall (all) | Clean empties | Boxes/image (median) |
-|---|---|---|---|---|---|
-| A (recall-leaning) | [P-A] | [RB-A] | [RA-A] | [CE-A] | [BX-A] |
-| **B (recommended)** | **[P-B]** | **[RB-B]** | **[RA-B]** | **[CE-B]** | **[BX-B]** |
-| C (precision-leaning) | [P-C] | [RB-C] | [RA-C] | [CE-C] | [BX-C] |
-| D (near-zero junk) | [P-D] | [RB-D] | [RA-D] | [CE-D] | [BX-D] |
+### Appendix A — Full threshold sweeps (post-verification ground truth, cross-validated scores; 30,993 candidates, all matched across models)
+
+#### CLIP + logistic probe
+
+| t | recall | precision | F1 | clean empties |
+|---|---|---|---|---|
+| 0.327 | 1.000 | 0.054 | 0.102 | 4/46 |
+| 0.510 | 0.960 | 0.121 | 0.216 | 6/46 |
+| 0.726 | 0.920 | 0.356 | 0.513 | 20/46 |
+| 0.764 | 0.888 | 0.429 | 0.578 | 20/46 |
+| 0.830 | 0.848 | 0.582 | 0.691 | 26/46 |
+| 0.871 | 0.808 | 0.721 | 0.762 | 33/46 |
+| 0.889 | 0.776 | 0.746 | 0.761 | 34/46 |
+| 0.906 | 0.736 | 0.767 | 0.751 | 34/46 |
+| 0.920 | 0.696 | 0.837 | 0.760 | 37/46 |
+| 0.925 | 0.664 | 0.830 | 0.738 | 37/46 |
+| 0.949 | 0.624 | 0.929 | 0.746 | 43/46 |
+| 0.955 | 0.584 | 0.924 | 0.716 | 43/46 |
+| 0.961 | 0.552 | 0.972 | 0.704 | 44/46 |
+| 0.968 | 0.512 | 0.970 | 0.670 | 44/46 |
+| 0.972 | 0.472 | 1.000 | 0.641 | 46/46 |
+
+#### Fine-tuned Inception v3
+
+| t | recall | precision | F1 | clean empties |
+|---|---|---|---|---|
+| 0.000 | 1.000 | 0.004 | 0.008 | 0/46 |
+| 0.001 | 0.960 | 0.014 | 0.028 | 0/46 |
+| 0.011 | 0.920 | 0.095 | 0.172 | 1/46 |
+| 0.049 | 0.888 | 0.197 | 0.322 | 8/46 |
+| 0.120 | 0.848 | 0.297 | 0.440 | 11/46 |
+| 0.359 | 0.808 | 0.502 | 0.620 | 21/46 |
+| 0.590 | 0.776 | 0.610 | 0.683 | 27/46 |
+| 0.790 | 0.736 | 0.719 | 0.727 | 31/46 |
+| 0.870 | 0.696 | 0.813 | 0.750 | 38/46 |
+| 0.954 | 0.664 | 0.902 | 0.765 | 40/46 |
+| 0.971 | 0.624 | 0.940 | 0.750 | 42/46 |
+| 0.984 | 0.584 | 0.961 | 0.726 | 44/46 |
+| 0.991 | 0.552 | 0.986 | 0.708 | 46/46 |
+
+#### Two-model ensemble (recommended configuration)
+
+| t | recall | precision | F1 | clean empties |
+|---|---|---|---|---|
+| 0.473 | 1.000 | 0.008 | 0.016 | 0/46 |
+| 0.859 | 0.960 | 0.066 | 0.124 | 2/46 |
+| 0.967 | 0.920 | 0.284 | 0.434 | 12/46 |
+| 0.981 | 0.888 | 0.466 | 0.612 | 22/46 |
+| 0.988 | 0.848 | 0.654 | 0.739 | 33/46 |
+| 0.991 | 0.808 | 0.759 | 0.783 | 38/46 |
+| 0.993 | 0.776 | 0.874 | 0.822 | 43/46 |
+| 0.995 | 0.736 | 0.920 | 0.818 | 43/46 |
+| **0.996** | **0.696** | **0.978** | **0.813** | **45/46** |
+| 0.997 | 0.664 | 0.976 | 0.790 | 45/46 |
+| 0.997 | 0.624 | 1.000 | 0.768 | 46/46 |
+| 0.997 | 0.584 | 1.000 | 0.737 | 46/46 |
+| 0.998 | 0.520 | 1.000 | 0.684 | 46/46 |
 
 Context for the choice:
 
