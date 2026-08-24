@@ -213,6 +213,8 @@ Note the score of each turtle. By moving the threshold, more turtles would be pi
 
 ### False positives non_turtles counted as turtles
 
+Note that it is unclear in several cases whether they actually are turtles or not.
+
 ![Figure 3 — false positives - non-turtles found](https://www.dropbox.com/scl/fi/rwrlkghb3oapmeso77lw9/ensemble_fp_sheet_p93.png?rlkey=upzvcxlma327qrdmaqpzo49h0&raw=1)
 ---
 
