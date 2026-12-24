@@ -34,8 +34,9 @@ PROBE_RUN = f"{BASE}/runs/{reg['probe_run']}"
 CNN_RUN   = f"{BASE}/runs/{reg['cnn_run']}"
 REFS_NPZ  = f"{BASE}/{reg['refs']}"
 GT_CSV    = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS  = [f"{BASE}/labeled-images/raw_images", f"{BASE}/non_turtles",
-             f"{BASE}/unreviewed"]
+IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
+            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
+             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
 OUT = f"{BASE}/instruments/{GEN}/posthoc"
 os.makedirs(OUT, exist_ok=True)
 print(f"{GEN} frozen at T_ENS={T_ENS} | universe {UNIV_TAG}")

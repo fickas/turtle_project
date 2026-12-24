@@ -35,8 +35,9 @@ PROBE_RUN = f"{BASE}/runs/{reg['probe_run']}"
 CNN_RUN   = f"{BASE}/runs/{reg['cnn_run']}"
 REFS_NPZ  = f"{BASE}/{reg['refs']}"
 GT_CSV    = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS  = [f"{BASE}/labeled-images/raw_images", f"{BASE}/non_turtles",
-             f"{BASE}/unreviewed"]
+IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
+            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
+             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
 
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
 assert sha(f"{PROBE_RUN}/probe.joblib") == reg["probe_sha256"], "probe sha!"

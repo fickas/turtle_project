@@ -30,8 +30,9 @@ BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
 LAB  = f"{BASE}/proposal_lab"
 os.makedirs(LAB, exist_ok=True)
 GT_CSV   = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS = [f"{BASE}/labeled-images/raw_images", f"{BASE}/non_turtles",
-            f"{BASE}/unreviewed"]
+IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
+            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
+             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
 
 # the frozen production SAM config and its tag (what r3 ships with)
 FROZEN_SAM = dict(points_per_side=96, pred_iou_thresh=0.60,

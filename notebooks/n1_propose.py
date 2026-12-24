@@ -26,12 +26,13 @@
 # ============================================================================
 
 # %% ===== CELL 1: raw config =================================================
-import os
+import os, glob
 
 BASE     = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
 SAM_CKPT = f"{BASE}/sam_vit_h_4b8939.pth"
-IMG_DIRS = [f"{BASE}/labeled-images/raw_images", f"{BASE}/non_turtles",
-            f"{BASE}/unreviewed"]
+IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
+            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
+             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
 
 SAM_GEN_CFG = dict(
     points_per_side=96, pred_iou_thresh=0.60, stability_score_thresh=0.70,
