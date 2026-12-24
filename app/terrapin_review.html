@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrapin production review</title>
+<style>
+  :root{
+    --bg:#12151A; --panel:#1A1F26; --panel2:#222933; --line:#2C3542;
+    --ink:#DCE2E9; --dim:#8894A2; --faint:#5D6875;
+    --ok:#5DCAA5; --ok2:#7FE3C0; --flag:#FAC775; --bad:#E2705A; --r:6px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;overflow:hidden}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  button{font:inherit;font-size:13px;padding:7px 12px;border-radius:var(--r);
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){border-color:#3E4A5A;background:#28313D}
+  button:disabled{opacity:.35;cursor:default}
+  button.go{background:#1F3A33;border-color:#2E5A4C;color:var(--ok2);font-weight:600}
+  button.go:hover{background:#26483F}
+  button.warn{background:#3A2E1C;border-color:#5A4A2E;color:var(--flag)}
+  button.bad{background:#3A2020;border-color:#5A3030;color:var(--bad)}
+  kbd{font-family:ui-monospace,monospace;font-size:11px;background:#0F1318;
+    border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--dim)}
+  label.tog{display:flex;gap:7px;align-items:center;font-size:12.5px;color:var(--dim);
+    cursor:pointer;user-select:none}
+  label.tog input{accent-color:var(--ok)}
+
+  /* ---------- setup ---------- */
+  #setup{height:100%;display:flex;align-items:center;justify-content:center}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:26px 30px;max-width:600px}
+  .card h1{font-size:17px;margin:0 0 4px;font-weight:600}
+  .card p{color:var(--dim);font-size:13px;margin:0 0 18px}
+  .step{display:flex;align-items:center;gap:12px;padding:11px 0;
+    border-top:1px solid var(--line)}
+  .step .n{width:22px;height:22px;border-radius:50%;background:var(--panel2);
+    display:grid;place-items:center;font-size:12px;color:var(--dim);flex:none}
+  .step.done .n{background:#1F3A33;color:var(--ok2)}
+  .step .t{flex:1;font-size:13px}
+  .step .s{font-size:12px;color:var(--faint)}
+  input[type=file]{display:none}
+  label.pick{font-size:13px;padding:6px 11px;border-radius:var(--r);
+    border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+  label.pick:hover{border-color:#3E4A5A}
+
+  /* ---------- main ---------- */
+  #main{display:none;height:100%;flex-direction:column}
+  header{display:flex;align-items:center;gap:10px;padding:9px 14px;
+    border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .pill{font-size:12.5px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r);padding:4px 10px}
+  .pill b{color:var(--ok2)}
+  .pill b.bad{color:var(--bad)}
+  .grow{flex:1}
+  .body{flex:1;display:flex;min-height:0}
+  .stage{flex:1;position:relative;background:#0A0C0F;min-width:0}
+  #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+  aside{width:330px;border-left:1px solid var(--line);padding:12px;
+    display:flex;flex-direction:column;gap:12px;overflow:auto}
+  aside h2{font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--faint);margin:0 0 8px;font-weight:600}
+  #mag{width:100%;aspect-ratio:1;border-radius:var(--r);background:#0A0C0F;
+    border:1px solid var(--line);display:block}
+  .hint{font-size:12px;color:var(--dim);margin:8px 0 0;line-height:1.5}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  .list{border:1px solid var(--line);border-radius:var(--r);overflow:auto;
+    max-height:210px}
+  .li{display:flex;gap:8px;align-items:center;padding:6px 9px;font-size:12.5px;
+    cursor:pointer;border-bottom:1px solid var(--line)}
+  .li:hover{background:var(--panel2)}
+  .li.on{background:var(--panel2)}
+  .li .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+  .li.v .dot{background:var(--ok)}
+  .li .nm{flex:1;font-family:ui-monospace,monospace}
+  .li .ct{color:var(--faint)}
+  .li .ct b{color:var(--ok2);font-weight:600}
+  footer{padding:9px 14px;border-top:1px solid var(--line);
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:10px}
+  .sel.hide{display:none}
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <div class="card">
+    <h1>Terrapin production review</h1>
+    <p>Confirm the pipeline's detections. Click each turtle (boxed or not);
+       right-click a box that is not a turtle. <kbd>space</kbd> completes a
+       frame once every box is resolved. Nothing leaves this machine.</p>
+
+    <div class="step" id="s1">
+      <div class="n">1</div>
+      <div class="t">Image folder
+        <div class="s" id="s1s">the production JPEGs that were scored</div></div>
+      <label class="pick">Choose<input type="file" id="fdir" webkitdirectory directory multiple></label>
+    </div>
+
+    <div class="step" id="s2">
+      <div class="n">2</div>
+      <div class="t">Detections folder
+        <div class="s" id="s2s">the run's <span class="mono">frames/</span> folder of <span class="mono">*_boxes.json</span></div></div>
+      <label class="pick">Choose<input type="file" id="fdet" webkitdirectory directory multiple></label>
+    </div>
+
+    <div class="step" id="s3">
+      <div class="n">3</div>
+      <div class="t">Previous session
+        <div class="s" id="s3s">optional — reload a points export to carry on</div></div>
+      <label class="pick">Choose<input type="file" id="fprev" accept=".csv,text/csv"></label>
+    </div>
+
+    <div style="margin-top:18px;display:flex;gap:8px;align-items:center">
+      <button class="go" id="start" disabled>Start</button>
+      <span class="s" id="startmsg" style="color:var(--faint);font-size:12px"></span>
+    </div>
+  </div>
+</div>
+
+<div id="main">
+  <header>
+    <span class="pill mono" id="hFrame">—</span>
+    <span class="pill"><b id="hBoxes">0</b> boxes · <b id="hPts">0</b> turtles here</span>
+    <span class="grow"></span>
+    <span class="pill" title="over verified frames: confirmed boxes / boxes shown">
+      precision <b id="hPrec">—</b></span>
+    <span class="pill" title="over verified frames: boxes confirmed · boxes empty · turtles added outside any shown box">
+      <b id="hTP">0</b> ✓ · <b class="bad" id="hFP">0</b> ✗ · <b id="hFN">0</b> +</span>
+    <span class="pill" id="hProg">0 / 0 reviewed</span>
+    <button id="bExportP">Export points</button>
+    <button id="bExportV">Export verdicts</button>
+  </header>
+
+  <div class="body">
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <aside>
+      <div>
+        <h2 style="display:flex;align-items:center;gap:8px">Magnifier
+          <button id="bLock" style="padding:2px 10px;font-size:12px">Lock</button>
+          <span id="lockNote" style="font-weight:400;text-transform:none;
+            letter-spacing:0;color:var(--faint)">follows cursor</span>
+          <kbd style="margin-left:auto">f</kbd></h2>
+        <canvas id="mag" width="300" height="300"></canvas>
+        <p class="hint">Hover the cluster, press <kbd>f</kbd> to freeze
+          the lens, then work in here: click adds a turtle, <b>drag</b> a
+          circle to fine-adjust, right-click a box (or <kbd>x</kbd>) marks it
+          not-a-turtle. <kbd>f</kbd> again (or Release) to move on.
+          <kbd>space</kbd> refuses until every box is resolved.</p>
+        <label class="tog" style="margin-top:9px">
+          <input type="checkbox" id="tSub"> show below-threshold candidates <kbd>h</kbd>
+        </label>
+        <label class="tog" style="margin-top:7px">
+          <input type="checkbox" id="tBoxes" checked> show boxes <kbd>b</kbd>
+          <span style="color:var(--faint)">— hide on clusters, just click turtles</span>
+        </label>
+        <label class="tog" style="margin-top:7px">threshold
+          <input type="number" id="tThr" step="0.0005" min="0" max="1"
+            style="width:90px;font:inherit;background:var(--panel2);
+                   color:var(--ink);border:1px solid var(--line);
+                   border-radius:var(--r);padding:4px 7px">
+          <span style="color:var(--faint)" id="tThrNote"></span>
+        </label>
+      </div>
+
+      <div class="sel hide" id="selPanel">
+        <h2>Selected point <span class="mono" id="selIdx"></span></h2>
+        <div class="row" style="margin-bottom:7px">
+          <button class="warn" data-flag="subtle">Subtle</button>
+          <button class="warn" data-flag="submerged">Submerged</button>
+          <button class="warn" data-flag="cluster">Cluster</button>
+        </div>
+        <div class="row">
+          <button class="bad" id="bDel">Remove point <kbd>del</kbd></button>
+          <button id="bDesel">Deselect</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>Frames — most likely first</h2>
+        <div class="list" id="list"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    <button id="bPrev">&lt; Prev</button>
+    <button class="go" id="bOK">Frame done <kbd>space</kbd></button>
+    <button id="bNext">Next &gt;</button>
+    <button id="bSkip" title="jump to the next frame not yet reviewed">Next unreviewed <kbd>u</kbd></button>
+    <span class="grow"></span>
+    <span class="hint" style="margin:0">click turtle = confirm ·
+      right-click / <kbd>x</kbd> = not a turtle ·
+      <kbd>space</kbd> = done · <kbd>h</kbd> = all candidates</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const LS = "terrapin_review_v1";
+
+  // state
+  const files = new Map();     // stem -> File (image)
+  const det   = new Map();     // stem -> {t_ens, boxes:[{mask_id,bbox,score,hit}]}
+  const pts   = new Map();     // stem -> [{x,y,flags:Set}]
+  const dism  = new Map();     // stem -> Set(mask_id) — explicit not-a-turtle
+  const verified = new Set();
+  let stems = [], fi = 0, sel = -1;
+  let img = null, imgStem = null;
+  let view = {s:1, ox:0, oy:0};
+  let cur = {x:0, y:0, over:false};
+  let showSub = false;
+  let showBoxes = true;        // visual only — verdict ledger runs regardless
+  let lensLock = null;         // {x,y} image coords: lens frozen there
+  let T_ENS = null;          // shipped threshold, read from the run's jsons
+  let T_user = null;         // reviewer's override
+  const T = () => T_user != null ? T_user : (T_ENS != null ? T_ENS : 0);
+  const isHit = b => b.score >= T();
+  const dSet = s => { if (!dism.has(s)) dism.set(s, new Set()); return dism.get(s); };
+  const isDism = (s, b) => dism.has(s) && dism.get(s).has(b.mask_id);
+
+  const stemOf = n => n.replace(/\.[^.]+$/, "");
+
+  // ---------------- setup ----------------
+  $("#fdir").onchange = e => {
+    files.clear();
+    for (const f of e.target.files)
+      if (/\.jpe?g$/i.test(f.name)) files.set(stemOf(f.name), f);
+    $("#s1s").textContent = `${files.size} images`;
+    $("#s1").classList.toggle("done", files.size > 0);
+    ready();
+  };
+
+  $("#fdet").onchange = async e => {
+    det.clear(); T_ENS = null;
+    const js = [...e.target.files].filter(f => /_boxes\.json$/i.test(f.name));
+    for (const f of js){
+      try{
+        const o = JSON.parse(await f.text());
+        const stem = stemOf(o.image_name || f.name.replace(/_boxes\.json$/i, ""));
+        const boxes = (o.boxes || []).map(b => ({
+          mask_id: b.mask_id, bbox: b.bbox, score: +b.score, hit: !!b.hit
+        }));
+        det.set(stem, {t_ens: o.t_ens, boxes});
+        if (T_ENS === null && o.t_ens != null) T_ENS = o.t_ens;
+      }catch(err){ console.warn("bad json", f.name, err); }
+    }
+    $("#s2s").textContent = `${det.size} frames of detections` +
+      (T_ENS != null ? ` · threshold ${T_ENS}` : "");
+    $("#s2").classList.toggle("done", det.size > 0);
+    ready();
+  };
+
+  // previous session: same schema the points export writes
+  $("#fprev").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const lines = rd.result.split(/\r?\n/).filter(l => l.trim());
+      const cells = lines.map(l => l.split(",").map(c => c.trim()));
+      const hdr = cells[0].map(c => c.toLowerCase());
+      const col = n => hdr.indexOf(n);
+      const iVerd = col("verdict");
+      if (iVerd >= 0){                            // a verdicts_review.csv
+        const [im2, imk, irv] = [col("image_name"), col("mask_id"), col("frame_reviewed")];
+        let nd = 0;
+        for (const r of cells.slice(1)){
+          const st = stemOf((r[im2] || "").split(/[\\/]/).pop());
+          if (!st) continue;
+          if (irv >= 0 && r[irv] === "1") verified.add(st);
+          if (r[iVerd] === "dismissed" && r[imk] !== ""){ dSet(st).add(+r[imk]); nd++; }
+        }
+        $("#s3s").textContent = `verdicts: ${nd} dismissals, ${verified.size} frames reviewed — load the points export too`;
+        $("#s3").classList.add("done");
+        ready();
+        return;
+      }
+      const [im, ix, iy, iv] = [col("image_name"), col("gt_x"), col("gt_y"), col("verified")];
+      const fl = {subtle: col("subtle"), submerged: col("submerged"), cluster: col("cluster")};
+      if (im < 0){ $("#s3s").textContent = "no image_name column — not a session export"; return; }
+      let n = 0;
+      for (const r of cells.slice(1)){
+        const st = stemOf((r[im] || "").split(/[\\/]/).pop());
+        if (!st) continue;
+        if (iv >= 0 && r[iv] === "1") verified.add(st);
+        const x = parseFloat(r[ix]), y = parseFloat(r[iy]);
+        if (isNaN(x) || isNaN(y)) continue;          // the reviewed-empty sentinel
+        const flags = new Set();
+        for (const k in fl) if (fl[k] >= 0 && r[fl[k]] === "1") flags.add(k);
+        if (!pts.has(st)) pts.set(st, []);
+        pts.get(st).push({x, y, flags});
+        n++;
+      }
+      $("#s3s").textContent = `${n} points, ${verified.size} frames reviewed`;
+      $("#s3").classList.add("done");
+      ready();
+    };
+    rd.readAsText(f);
+  };
+
+  function ready(){
+    const ok = files.size > 0 && det.size > 0;
+    $("#start").disabled = !ok;
+    if (!ok) return;
+    const noImg = [...det.keys()].filter(s => !files.has(s));
+    $("#startmsg").textContent = noImg.length
+      ? `${noImg.length} detection frames have no image (first: ${noImg[0]})`
+      : "";
+  }
+
+  $("#start").onclick = () => {
+    // review order: hits desc, then best score desc, then name — likely first
+    const key = s => {
+      const d = det.get(s);
+      if (!d) return [0, 0];
+      const hits = d.boxes.filter(isHit).length;
+      const mx = d.boxes.length ? Math.max(...d.boxes.map(b => b.score)) : 0;
+      return [hits, mx];
+    };
+    // every image is reviewable — frames with no detections file (zero
+    // candidates) still need a human pass for missed turtles
+    stems = [...files.keys()];
+    $("#tThr").value = T().toFixed(4);
+    stems.sort((a, b) => {
+      const [ha, ma] = key(a), [hb, mb] = key(b);
+      return hb - ha || mb - ma || (a < b ? -1 : 1);
+    });
+    for (const s of stems) if (!pts.has(s)) pts.set(s, []);
+    restore();
+    $("#setup").style.display = "none";
+    $("#main").style.display = "flex";
+    buildList();
+    const first = stems.findIndex(s => !verified.has(s));
+    load(first >= 0 ? first : 0);
+  };
+
+  // ---------------- persistence ----------------
+  function snapshot(){
+    const o = {v:[...verified], p:{}, d:{}};
+    for (const [s, ps] of pts)
+      if (ps.length) o.p[s] = ps.map(q => [q.x, q.y, [...q.flags]]);
+    for (const [s, ms] of dism)
+      if (ms.size) o.d[s] = [...ms];
+    try{ localStorage.setItem(LS, JSON.stringify(o)); }catch(e){}
+  }
+  function restore(){
+    try{
+      const o = JSON.parse(localStorage.getItem(LS) || "null");
+      if (!o) return;
+      for (const s of o.v) verified.add(s);
+      for (const s in o.p){
+        if (!pts.has(s)) pts.set(s, []);
+        const have = pts.get(s);
+        if (have.length) continue;               // CSV reload wins over LS
+        for (const [x, y, fl] of o.p[s]) have.push({x, y, flags:new Set(fl)});
+      }
+      for (const s in (o.d || {}))
+        for (const m of o.d[s]) dSet(s).add(m);
+    }catch(e){}
+  }
+
+  // ---------------- geometry ----------------
+  const cv = $("#cv"), ctx = cv.getContext("2d");
+  const mg = $("#mag"), mctx = mg.getContext("2d");
+
+  function fit(){
+    const r = cv.parentElement.getBoundingClientRect();
+    cv.width = r.width; cv.height = r.height;
+    if (!img) return;
+    const s = Math.min(cv.width / img.width, cv.height / img.height);
+    view = {s, ox:(cv.width - img.width*s)/2, oy:(cv.height - img.height*s)/2};
+  }
+  const toImg = (cx, cy) => ({x:(cx - view.ox)/view.s, y:(cy - view.oy)/view.s});
+  const toCv  = (x, y)   => ({x:x*view.s + view.ox,    y:y*view.s + view.oy});
+
+  // verdict/containment box: bbox padded 2.5x with a fixed 40 IMAGE-px
+  // floor per side. Pure image geometry — identical on any screen, so the
+  // recorded verdicts are reproducible. (The overview draw additionally
+  // enforces a small on-screen minimum, display only.)
+  const PAD = 2.5, MIN_IMG = 40;
+  function padBox(b){
+    const [x0, y0, x1, y1] = b.bbox;
+    const cx = (x0 + x1)/2, cy = (y0 + y1)/2;
+    const w = Math.max((x1 - x0)*PAD, MIN_IMG);
+    const h = Math.max((y1 - y0)*PAD, MIN_IMG);
+    return [cx - w/2, cy - h/2, cx + w/2, cy + h/2];
+  }
+  const inBox = (p, P) => p.x >= P[0] && p.x <= P[2] && p.y >= P[1] && p.y <= P[3];
+
+  function shownBoxes(stem){
+    const d = det.get(stem);
+    if (!d) return [];
+    return d.boxes.filter(b => isHit(b) || showSub);
+  }
+
+  // point -> the highest-score shown box containing it (or null)
+  function assignPoints(stem){
+    const boxes = shownBoxes(stem).map(b => ({b, P: padBox(b)}));
+    boxes.sort((u, v) => v.b.score - u.b.score);
+    const ps = pts.get(stem) || [];
+    return ps.map(p => {
+      for (const {b, P} of boxes) if (inBox(p, P)) return b.mask_id;
+      return null;
+    });
+  }
+
+  // hit boxes on this frame not yet resolved (no point inside, not dismissed)
+  function openBoxes(stem){
+    const d = det.get(stem);
+    if (!d) return [];
+    const ps = pts.get(stem) || [];
+    return d.boxes.filter(isHit).filter(b => {
+      if (isDism(stem, b)) return false;
+      const P = padBox(b);
+      return !ps.some(p => inBox(p, P));
+    });
+  }
+
+  // ---------------- verdict tally (verified frames only) ----------------
+  function tally(){
+    let tp = 0, fp = 0, fn = 0;
+    for (const s of stems){
+      if (!verified.has(s)) continue;
+      const d = det.get(s);
+      const hitBoxes = d ? d.boxes.filter(isHit) : [];
+      const ps = pts.get(s) || [];
+      const confirmed = new Set();
+      for (const p of ps){
+        let got = null, gs = -1;
+        for (const b of hitBoxes){
+          if (inBox(p, padBox(b)) && b.score > gs){ got = b.mask_id; gs = b.score; }
+        }
+        if (got !== null) confirmed.add(got); else fn++;
+      }
+      tp += confirmed.size;
+      for (const b of hitBoxes)
+        if (!confirmed.has(b.mask_id) && isDism(s, b)) fp++;
+    }
+    return {tp, fp, fn};
+  }
+
+  // ---------------- drawing ----------------
+  function draw(){
+    ctx.fillStyle = "#0A0C0F"; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (!img){ drawMag(); return; }
+    ctx.drawImage(img, view.ox, view.oy, img.width*view.s, img.height*view.s);
+
+    const stem = stems[fi];
+    const assigned = new Set(assignPoints(stem).filter(m => m !== null));
+
+    const visBoxes = showBoxes ? shownBoxes(stem)
+                     : shownBoxes(stem).filter(b => isDism(stem, b));
+    for (const b of visBoxes){
+      const B = b.bbox;                       // draw the mask's own box —
+      let a = toCv(B[0], B[1]), c = toCv(B[2], B[3]);   // clicks use padBox
+      let w = c.x - a.x, h = c.y - a.y;
+      const DISPLAY_MIN = 16;                 // overview locator size, screen px
+      if (w < DISPLAY_MIN){ const g = (DISPLAY_MIN - w)/2; a.x -= g; w = DISPLAY_MIN; }
+      if (h < DISPLAY_MIN){ const g = (DISPLAY_MIN - h)/2; a.y -= g; h = DISPLAY_MIN; }
+      const marked = assigned.has(b.mask_id);
+      const dd = isDism(stem, b);
+      ctx.setLineDash(isHit(b) ? [] : [5, 4]);
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,12,15,.65)";   // halo
+      ctx.strokeRect(a.x, a.y, w, h);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = dd ? "#E2705A"
+                       : marked ? "#5DCAA5"
+                       : (isHit(b) ? "#F2F5F8" : "#5D6875");
+      ctx.strokeRect(a.x, a.y, w, h);
+      if (dd){                                       // X: shape, not just color
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + w, a.y + h);
+        ctx.moveTo(a.x + w, a.y); ctx.lineTo(a.x, a.y + h);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    (pts.get(stem) || []).forEach((p, i) => {
+      const c = toCv(p.x, p.y);
+      const col = p.flags.size ? "#FAC775" : "#7FE3C0";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,12,14,.6)";
+      ctx.beginPath(); ctx.arc(c.x, c.y, 9, 0, 7); ctx.stroke();
+      ctx.lineWidth = i === sel ? 3 : 2; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.arc(c.x, c.y, 9, 0, 7); ctx.stroke();
+    });
+
+    if (lensLock){
+      const half = 75;
+      const a = toCv(lensLock.x - half, lensLock.y - half),
+            b = toCv(lensLock.x + half, lensLock.y + half);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(220,226,233,.8)";
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    } else if (cur.over){
+      const half = 75;
+      const a = toCv(cur.x - half, cur.y - half), b = toCv(cur.x + half, cur.y + half);
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(220,226,233,.35)";
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    }
+    drawMag();
+  }
+
+  function magCenter(){
+    // lens follows the cursor unless explicitly locked (f / the Lock button)
+    let {x:cx, y:cy} = lensLock || cur; const half = 75;
+    cx = Math.max(half, Math.min(img ? img.width - half : half, cx));
+    cy = Math.max(half, Math.min(img ? img.height - half : half, cy));
+    return {cx, cy, half};
+  }
+
+  function drawMag(){
+    mctx.fillStyle = "#0A0C0F"; mctx.fillRect(0, 0, mg.width, mg.height);
+    if (!img) return;
+    const {cx, cy, half} = magCenter();
+    mctx.imageSmoothingEnabled = false;
+    mctx.drawImage(img, cx - half, cy - half, half*2, half*2, 0, 0, mg.width, mg.height);
+    const k = mg.width / (half*2);
+    const stem = stems[fi];
+    const assigned = new Set(assignPoints(stem).filter(m => m !== null));
+    const visM = showBoxes ? shownBoxes(stem)
+               : shownBoxes(stem).filter(b => isDism(stem, b));
+    for (const b of visM){
+      const P = b.bbox;                       // raw box in the lens as well
+      const x = (P[0] - (cx - half))*k, y = (P[1] - (cy - half))*k;
+      const w = (P[2] - P[0])*k, h = (P[3] - P[1])*k;
+      if (x > mg.width || y > mg.height || x + w < 0 || y + h < 0) continue;
+      const dd = isDism(stem, b);
+      mctx.setLineDash(isHit(b) ? [] : [5, 4]);
+      mctx.lineWidth = 4; mctx.strokeStyle = "rgba(10,12,15,.65)";
+      mctx.strokeRect(x, y, w, h);
+      mctx.lineWidth = 2;
+      mctx.strokeStyle = dd ? "#E2705A"
+                        : assigned.has(b.mask_id) ? "#5DCAA5"
+                        : (isHit(b) ? "#F2F5F8" : "#5D6875");
+      mctx.strokeRect(x, y, w, h);
+      if (dd){
+        mctx.beginPath();
+        mctx.moveTo(x, y); mctx.lineTo(x + w, y + h);
+        mctx.moveTo(x + w, y); mctx.lineTo(x, y + h);
+        mctx.stroke();
+      }
+      mctx.setLineDash([]);
+    }
+    (pts.get(stem) || []).forEach((p, i) => {
+      const x = (p.x - (cx - half))*k, y = (p.y - (cy - half))*k;
+      if (x < -20 || y < -20 || x > mg.width + 20 || y > mg.height + 20) return;
+      const col = p.flags.size ? "#FAC775" : "#7FE3C0";
+      mctx.lineWidth = 4; mctx.strokeStyle = "rgba(10,12,14,.6)";
+      mctx.beginPath(); mctx.arc(x, y, 22, 0, 7); mctx.stroke();
+      mctx.lineWidth = i === sel ? 3 : 2; mctx.strokeStyle = col;
+      mctx.beginPath(); mctx.arc(x, y, 22, 0, 7); mctx.stroke();
+    });
+  }
+
+  // ---------------- frames ----------------
+  function load(i){
+    fi = Math.max(0, Math.min(stems.length - 1, i));
+    sel = -1; selPanel();
+    if (lensLock) setLock(false);
+    const st = stems[fi];
+    if (imgStem === st){ fit(); draw(); head(); return; }
+    const f = files.get(st);
+    if (!f){ img = null; fit(); draw(); head(); return; }
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => {
+      if (img && img.src.startsWith("blob:")) URL.revokeObjectURL(img.src);
+      img = im; imgStem = st; fit(); draw(); head();
+    };
+    im.src = url;
+    head(); markList();
+  }
+
+  function head(){
+    const st = stems[fi];
+    const d = det.get(st);
+    const nHit = d ? d.boxes.filter(isHit).length : 0;
+    const nAll = d ? d.boxes.length : 0;
+    $("#hFrame").textContent = st + (verified.has(st) ? "  ✓" : "");
+    const nOpen = openBoxes(st).length;
+    $("#hBoxes").textContent = (showSub ? `${nAll}` : `${nHit}`) +
+      (nOpen ? ` (${nOpen} open)` : "");
+    $("#hPts").textContent = (pts.get(st) || []).length;
+    $("#hProg").textContent = `${verified.size} / ${stems.length} reviewed`;
+    const {tp, fp, fn} = tally();
+    $("#hTP").textContent = tp; $("#hFP").textContent = fp; $("#hFN").textContent = fn;
+    $("#hPrec").textContent = (tp + fp) ? (tp/(tp + fp)).toFixed(3) : "—";
+    markList();
+  }
+
+  function buildList(){
+    $("#list").innerHTML = stems.map((s, i) => {
+      const d = det.get(s);
+      const nHit = d ? d.boxes.filter(isHit).length : 0;
+      return `<div class="li" data-i="${i}"><span class="dot"></span>
+        <span class="nm">${s}</span><span class="ct">${nHit ? `<b>${nHit}</b>` : ""}</span></div>`;
+    }).join("");
+    $("#list").onclick = e => {
+      const el = e.target.closest("[data-i]"); if (el) load(+el.dataset.i);
+    };
+    markList();
+  }
+  function markList(){
+    [...$("#list").children].forEach((el, i) => {
+      el.classList.toggle("v", verified.has(stems[i]));
+      el.classList.toggle("on", i === fi);
+    });
+    const el = $("#list").children[fi];
+    if (el) el.scrollIntoView({block:"nearest"});
+  }
+
+  // ---------------- interaction ----------------
+  cv.addEventListener("mousemove", e => {
+    const r = cv.getBoundingClientRect();
+    const p = toImg(e.clientX - r.left, e.clientY - r.top);
+    cur = {x:p.x, y:p.y, over:true}; draw();
+  });
+  cv.addEventListener("mouseleave", () => { cur.over = false; draw(); });
+
+  function selectOrAdd(x, y, hitR){
+    let ps = pts.get(stems[fi]);
+    if (!ps){ ps = []; pts.set(stems[fi], ps); }
+    let hit = -1, best = hitR*hitR;
+    ps.forEach((q, i) => {
+      const d = (q.x - x)**2 + (q.y - y)**2;
+      if (d < best){ best = d; hit = i; }
+    });
+    if (hit >= 0){ sel = (sel === hit ? -1 : hit); }
+    else { ps.push({x, y, flags:new Set()}); sel = ps.length - 1; }
+    selPanel(); snapshot(); head(); draw();
+  }
+
+  // right-click a box -> toggle not-a-turtle (smallest containing box wins)
+  function toggleDismAt(x, y){
+    const stem = stems[fi];
+    const cands = shownBoxes(stem)
+      .map(b => ({b, P: padBox(b)}))
+      .filter(({P}) => inBox({x, y}, P))
+      .sort((u, v) => (u.P[2]-u.P[0])*(u.P[3]-u.P[1]) - (v.P[2]-v.P[0])*(v.P[3]-v.P[1]));
+    if (!cands.length) return false;
+    const m = cands[0].b.mask_id, ms = dSet(stem);
+    ms.has(m) ? ms.delete(m) : ms.add(m);
+    snapshot(); head(); draw();
+    return true;
+  }
+  cv.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    if (!img) return;
+    const r = cv.getBoundingClientRect();
+    const p = toImg(e.clientX - r.left, e.clientY - r.top);
+    toggleDismAt(p.x, p.y);
+  });
+  mg.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    if (!img) return;
+    const {cx, cy, half} = magCenter();
+    const r = mg.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (mg.width  / r.width);
+    const py = (e.clientY - r.top)  * (mg.height / r.height);
+    const k = (half*2) / mg.width;
+    toggleDismAt((cx - half) + px*k, (cy - half) + py*k);
+  });
+
+  cv.addEventListener("click", e => {
+    if (!img) return;
+    const r = cv.getBoundingClientRect();
+    const p = toImg(e.clientX - r.left, e.clientY - r.top);
+    if (p.x < 0 || p.y < 0 || p.x >= img.width || p.y >= img.height) return;
+    selectOrAdd(p.x, p.y, 14 / view.s);
+  });
+
+  function setLock(on){
+    lensLock = on ? {x:cur.x, y:cur.y} : null;
+    const b = $("#bLock");
+    b.textContent = lensLock ? "Release" : "Lock";
+    b.classList.toggle("go", !!lensLock);
+    $("#lockNote").textContent = lensLock ? "frozen — click away" : "follows cursor";
+    draw();
+  }
+  $("#bLock") && ($("#bLock").onclick = () => setLock(!lensLock));
+
+  mg.style.cursor = "crosshair";
+  function magToImg(e){
+    const {cx, cy, half} = magCenter();
+    const r = mg.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (mg.width  / r.width);
+    const py = (e.clientY - r.top)  * (mg.height / r.height);
+    const k = (half*2) / mg.width;
+    return {x:(cx - half) + px*k, y:(cy - half) + py*k};
+  }
+
+  // drag a point in the lens to fine-adjust it; plain click still adds/selects
+  let drag = null;              // {i, moved}
+  mg.addEventListener("mousedown", e => {
+    if (!img || e.button !== 0) return;
+    const p = magToImg(e);
+    const ps = pts.get(stems[fi]) || [];
+    let hit = -1, best = 12*12;               // grab radius: 12 image px
+    ps.forEach((q, i) => {
+      const d = (q.x - p.x)**2 + (q.y - p.y)**2;
+      if (d < best){ best = d; hit = i; }
+    });
+    if (hit >= 0){
+      drag = {i: hit, moved: false};
+      sel = hit; selPanel(); draw();
+      e.preventDefault();
+    }
+  });
+  mg.addEventListener("mousemove", e => {
+    if (!drag || !img) return;
+    const p = magToImg(e);
+    const q = pts.get(stems[fi])[drag.i];
+    q.x = Math.max(0, Math.min(img.width  - 1, p.x));
+    q.y = Math.max(0, Math.min(img.height - 1, p.y));
+    drag.moved = true;
+    draw();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!drag) return;
+    if (drag.moved){ snapshot(); head(); }
+    drag = {done: drag.moved};              // flag for the click that follows
+    setTimeout(() => { if (drag && drag.done !== undefined) drag = null; }, 0);
+  });
+  mg.addEventListener("click", e => {
+    if (!img) return;
+    if (drag && drag.done){ drag = null; return; }   // that click ended a drag
+    drag = null;
+    const p = magToImg(e);
+    selectOrAdd(p.x, p.y, 8);
+  });
+
+  function selPanel(){
+    const on = sel >= 0;
+    $("#selPanel").classList.toggle("hide", !on);
+    if (!on) return;
+    const p = pts.get(stems[fi])[sel];
+    $("#selIdx").textContent = `#${sel} · ${Math.round(p.x)}, ${Math.round(p.y)}`;
+    document.querySelectorAll("[data-flag]").forEach(b => {
+      b.style.outline = p.flags.has(b.dataset.flag) ? "2px solid var(--flag)" : "none";
+    });
+  }
+  document.querySelectorAll("[data-flag]").forEach(b => b.onclick = () => {
+    if (sel < 0) return;
+    const p = pts.get(stems[fi])[sel], f = b.dataset.flag;
+    p.flags.has(f) ? p.flags.delete(f) : p.flags.add(f);
+    selPanel(); snapshot(); head(); draw();
+  });
+  $("#bDel").onclick = removeSel;
+  $("#bDesel").onclick = () => { sel = -1; selPanel(); draw(); };
+  function removeSel(){
+    if (sel < 0) return;
+    pts.get(stems[fi]).splice(sel, 1); sel = -1;
+    selPanel(); snapshot(); head(); draw();
+  }
+
+  $("#bOK").onclick = () => {
+    const open = openBoxes(stems[fi]);
+    if (open.length){
+      if (!showBoxes){ showBoxes = true; $("#tBoxes").checked = true; }
+      const b = open[0], P = padBox(b);
+      sel = -1; selPanel();
+      cur = {x:(P[0]+P[2])/2, y:(P[1]+P[3])/2, over:true};
+      const btn = $("#bOK"), was = btn.textContent;
+      btn.textContent = `${open.length} box${open.length > 1 ? "es" : ""} unresolved`;
+      setTimeout(() => { btn.innerHTML = 'Frame done <kbd>space</kbd>'; }, 1600);
+      draw();
+      return;
+    }
+    verified.add(stems[fi]); snapshot(); load(fi + 1);
+  };
+  $("#bPrev").onclick = () => load(fi - 1);
+  $("#bNext").onclick = () => load(fi + 1);
+  $("#bSkip").onclick = () => {
+    for (let d = 1; d <= stems.length; d++){
+      const j = (fi + d) % stems.length;
+      if (!verified.has(stems[j])){ load(j); return; }
+    }
+  };
+  $("#tSub").onchange = e => { showSub = e.target.checked; head(); draw(); };
+  $("#tBoxes").onchange = e => { showBoxes = e.target.checked; draw(); };
+  $("#tThr").onchange = e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v)){ T_user = v; }
+    $("#tThrNote").textContent =
+      (T_ENS != null && Math.abs(T() - T_ENS) > 1e-9) ? `run used ${T_ENS}` : "";
+    head(); draw();
+  };
+
+  document.addEventListener("keydown", e => {
+    if ($("#main").style.display === "none") return;
+    if (e.key === " "){ e.preventDefault(); $("#bOK").click(); }
+    if (e.key === "Delete" || e.key === "Backspace"){ e.preventDefault(); removeSel(); }
+    if (e.key === "ArrowRight") load(fi + 1);
+    if (e.key === "ArrowLeft")  load(fi - 1);
+    if (e.key === "u" || e.key === "U") $("#bSkip").click();
+    if (e.key === "h" || e.key === "H"){ $("#tSub").checked = !showSub;
+      showSub = !showSub; head(); draw(); }
+    if ((e.key === "x" || e.key === "X") && cur.over) toggleDismAt(cur.x, cur.y);
+    if (e.key === "b" || e.key === "B"){
+      showBoxes = !showBoxes; $("#tBoxes").checked = showBoxes; draw(); }
+    if (e.key === "f" || e.key === "F") setLock(!lensLock);
+    if (e.key === "Escape"){ sel = -1; selPanel(); draw(); }
+  });
+  window.addEventListener("resize", () => { fit(); draw(); });
+
+  // ---------------- exports ----------------
+  const dl = (name, text) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], {type:"text/csv"}));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // points: same shape as the GT editor's export (so existing loaders work),
+  // plus box association columns. Filename marks these as REVIEW-mode labels.
+  $("#bExportP").onclick = () => {
+    const rows = [["image_name","turtle_idx","gt_x","gt_y",
+                   "subtle","submerged","cluster","verified",
+                   "box_mask_id","box_hit"]];
+    for (const s of stems){
+      const ps = (pts.get(s) || []).slice().sort((a,b) => a.y - b.y || a.x - b.x);
+      const d = det.get(s);
+      ps.forEach((p, i) => {
+        let got = null, gh = "", gs = -1;
+        if (d) for (const b of d.boxes){
+          if (inBox(p, padBox(b)) && b.score > gs){
+            got = b.mask_id; gh = isHit(b) ? 1 : 0; gs = b.score;
+          }
+        }
+        rows.push([s + ".JPG", i, Math.round(p.x), Math.round(p.y),
+          p.flags.has("subtle") ? 1 : 0,
+          p.flags.has("submerged") ? 1 : 0,
+          p.flags.has("cluster") ? 1 : 0,
+          verified.has(s) ? 1 : 0,
+          got === null ? "" : got, got === null ? "" : gh]);
+      });
+      if (!ps.length && verified.has(s))
+        rows.push([s + ".JPG", "", "", "", "", "", "", 1, "", ""]);
+    }
+    dl("points_review.csv", rows.map(r => r.join(",")).join("\n"));
+  };
+
+  // verdicts: one row per candidate on every frame, with the frame's review
+  // status — everything needed to recompute precision/recall offline at any
+  // threshold, not just the shipped one.
+  $("#bExportV").onclick = () => {
+    const rows = [["image_name","mask_id","score","hit",
+                   "x0","y0","x1","y1","n_points","frame_reviewed","verdict",
+                   "threshold_used"]];
+    for (const s of stems){
+      const d = det.get(s); if (!d) continue;
+      const rev = verified.has(s) ? 1 : 0;
+      const ps = pts.get(s) || [];
+      for (const b of d.boxes){
+        const P = padBox(b);
+        const n = ps.filter(p => inBox(p, P)).length;
+        const verdict = n > 0 ? "confirmed"
+                      : isDism(s, b) ? "dismissed"
+                      : !rev ? "unreviewed"
+                      : (isHit(b) ? "unresolved" : "empty_subthreshold");
+        rows.push([s + ".JPG", b.mask_id, b.score, b.hit ? 1 : 0,
+                   ...b.bbox, n, rev, verdict, T().toFixed(4)]);
+      }
+      // orphan points (turtles with no candidate box at all) — the recall
+      // instrumentation production was missing
+      for (const p of ps){
+        const anyBox = d.boxes.some(b => inBox(p, padBox(b)));
+        if (!anyBox)
+          rows.push([s + ".JPG", "", "", "", Math.round(p.x), Math.round(p.y),
+                     "", "", 1, rev, "turtle_no_candidate", T().toFixed(4)]);
+      }
+    }
+    dl("verdicts_review.csv", rows.map(r => r.join(",")).join("\n"));
+  };
+})();
+</script>
+</body>
+</html>
