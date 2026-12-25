@@ -21,7 +21,7 @@
 # %% ===== CELL 1: config =====================================================
 import os, glob, json, time
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN  = "r3"
 TRAIN_FRAME_SET = "labeled130"
 
@@ -36,7 +36,7 @@ def latest(pat):
 
 PROBE_RUN = latest(f"{BASE}/runs/probe-{GEN}-*")
 CNN_RUN   = latest(f"{BASE}/runs/cnn-{GEN}-*")
-GT_CSV    = f"{BASE}/training_v3/gt_v3_points.csv"
+GT_CSV    = f"{BASE}/ledger/gt_points.csv"
 OUT_DIR   = f"{BASE}/instruments/{GEN}"
 os.makedirs(OUT_DIR, exist_ok=True)
 print(f"probe: {os.path.basename(PROBE_RUN)}\ncnn:   {os.path.basename(CNN_RUN)}")

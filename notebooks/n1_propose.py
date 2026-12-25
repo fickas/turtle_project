@@ -28,11 +28,9 @@
 # %% ===== CELL 1: raw config =================================================
 import os, glob
 
-BASE     = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE     = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 SAM_CKPT = f"{BASE}/sam_vit_h_4b8939.pth"
-IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
-            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
-             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
+IMG_DIRS = sorted(glob.glob(f"{BASE}/images/*"))   # immutable store, by flight
 
 SAM_GEN_CFG = dict(
     points_per_side=96, pred_iou_thresh=0.60, stability_score_thresh=0.70,
@@ -51,13 +49,9 @@ SAM_TAG = (f"pps{SAM_GEN_CFG['points_per_side']}"
 RAW_DIR = f"{BASE}/raw/{SAM_TAG}"
 os.makedirs(RAW_DIR, exist_ok=True)
 
-# legacy caches ADOPTED into this tag (verified same config: the December
-# eval-set caches, whose (400,30) replay matched the v3 store exactly).
-# Read path only - first hit wins; nothing is copied or moved.
+# all caches live under raw/<tag>/ since the clean_data migration merged
+# the legacy December dirs in; the search list stays for future flexibility
 RAW_SEARCH = [RAW_DIR]
-if SAM_TAG == "pps96-L1-iou60-st70-nms40-mra25":
-    RAW_SEARCH += [f"{BASE}/training_v3/raw_rle_eval",
-                   f"{BASE}/training_v3/audit_raw"]
 print(f"raw layer: {SAM_TAG}\n  dir: {RAW_DIR}\n  search: {RAW_SEARCH}")
 
 # %% ===== CELL 2: frame set ==================================================
@@ -70,19 +64,14 @@ if FRAME_SET == "eval92":
     STEMS = [st for st in STEMS if st not in {"P0380046", "P0420640"}]
     assert len(STEMS) == 92, f"eval92: expected 92, got {len(STEMS)}"
 elif FRAME_SET == "labeled130":
-    # eval92 + the production turtle frames from the ledger
-    ev = sorted(os.path.splitext(os.path.basename(p))[0] for p in
-        glob.glob(f"{BASE}/production_store/eval-v3-2026-09/frames/*.npz"))
-    ev = [st for st in ev if st not in {"P0380046", "P0420640"}]
+    # the training corpus, straight from the review register: all turtle
+    # frames plus the blind-verified empties (= eval92's empty half)
     import csv
-    rows = list(csv.DictReader(open(f"{BASE}/training_v3/frame_status.csv")))
-    scol = next(c for c in rows[0]
-                if any(str(r[c]).startswith("P0") for r in rows[:5]))
-    tcol = next(c for c in rows[0]
-                if any("turtle" == str(r[c]).strip().lower() for r in rows))
-    turt = [r[scol] for r in rows
-            if str(r[tcol]).strip().lower() == "turtle"]
-    STEMS = sorted(set(ev) | {os.path.splitext(t)[0] for t in turt})
+    rows = list(csv.DictReader(open(f"{BASE}/frame_status.csv")))
+    STEMS = sorted(r["stem"] for r in rows
+                   if r["status"] == "turtle"
+                   or (r["status"] == "empty" and r["provenance"] == "blind"))
+    STEMS = [st for st in STEMS if st not in {"P0380046", "P0420640"}]
     print(f"labeled130: {len(STEMS)} frames (expect ~130)")
 else:
     raise ValueError(f"unknown FRAME_SET {FRAME_SET}")

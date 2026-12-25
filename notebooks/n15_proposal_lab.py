@@ -26,13 +26,11 @@
 import os, glob, json, csv, re
 import numpy as np
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 LAB  = f"{BASE}/proposal_lab"
 os.makedirs(LAB, exist_ok=True)
-GT_CSV   = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
-            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
-             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
+GT_CSV   = f"{BASE}/ledger/gt_points.csv"
+IMG_DIRS = sorted(glob.glob(f"{BASE}/images/*"))   # immutable store, by flight
 
 # the frozen production SAM config and its tag (what r3 ships with)
 FROZEN_SAM = dict(points_per_side=96, pred_iou_thresh=0.60,
@@ -48,11 +46,8 @@ def sam_tag(cfg):
 FROZEN_TAG = sam_tag(FROZEN_SAM)
 
 def raw_search(tag):
-    dirs = [f"{BASE}/raw/{tag}"]
-    if tag == FROZEN_TAG:               # legacy caches, verified same config
-        dirs += [f"{BASE}/training_v3/raw_rle_eval",
-                 f"{BASE}/training_v3/audit_raw"]
-    return dirs
+    # since the clean_data migration, every cache lives under raw/<tag>/
+    return [f"{BASE}/raw/{tag}"]
 
 def find_raw(tag, st):
     for d in raw_search(tag):

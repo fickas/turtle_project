@@ -23,7 +23,7 @@
 # %% ===== CELL 1: config =====================================================
 import os, time, json
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN  = "r3"
 TRAIN_FRAME_SET = "labeled130"
 

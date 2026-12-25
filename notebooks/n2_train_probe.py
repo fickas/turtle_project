@@ -6,7 +6,7 @@
 # out-of-fold scores -> stamped bundle.
 #
 # Inputs : universes/<UNIV_TAG>/  (N1, with crops saved)
-#          ledger: gt_v3_points.csv + frame_status.csv
+#          ledger: ledger/gt_points.csv + frame_status.csv
 #          optional: a curated manifest from N5 (TRAIN_MANIFEST override)
 # Outputs: universes/<UNIV_TAG>/clip_emb/{stem}.npz        (embedding cache)
 #          universes/<UNIV_TAG>/train_manifest-default.csv (if none given)
@@ -24,7 +24,7 @@
 # %% ===== CELL 1: config =====================================================
 import os, time
 
-BASE     = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE     = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN      = "r3"
 import json
 TRAIN_FRAME_SET = "labeled130"
@@ -49,7 +49,7 @@ AMBIG_PX  = 40           # candidates this close to a GT point, but not
 N_FOLDS   = 5            # grouped by frame for the OOF pass
 
 TRAIN_MANIFEST = None    # set to an N5 manifest path to override the default
-GT_CSV   = f"{BASE}/training_v3/gt_v3_points.csv"
+GT_CSV   = f"{BASE}/ledger/gt_points.csv"
 print(f"{RUN_ID}  on  {UNIV_TAG}")
 
 # %% ===== CELL 2: training manifest (ledger join) ===========================

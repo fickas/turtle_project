@@ -21,7 +21,7 @@
 # %% ===== CELL 1: config + sha checks =======================================
 import os, glob, json, hashlib
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN  = "r3"
 TRAIN_FRAME_SET = "labeled130"
 
@@ -34,10 +34,8 @@ UMAN     = json.load(open(f"{UNIV_DIR}/universe.json"))
 PROBE_RUN = f"{BASE}/runs/{reg['probe_run']}"
 CNN_RUN   = f"{BASE}/runs/{reg['cnn_run']}"
 REFS_NPZ  = f"{BASE}/{reg['refs']}"
-GT_CSV    = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
-            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
-             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
+GT_CSV    = f"{BASE}/ledger/gt_points.csv"
+IMG_DIRS = sorted(glob.glob(f"{BASE}/images/*"))   # immutable store, by flight
 
 def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
 assert sha(f"{PROBE_RUN}/probe.joblib") == reg["probe_sha256"], "probe sha!"

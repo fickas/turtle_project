@@ -21,7 +21,7 @@
 # %% ===== CELL 1: config =====================================================
 import os, glob, json
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN  = "r3"
 TRAIN_FRAME_SET = "labeled130"
 
@@ -33,10 +33,8 @@ UNIV_DIR = f"{BASE}/universes/{UNIV_TAG}"
 PROBE_RUN = f"{BASE}/runs/{reg['probe_run']}"
 CNN_RUN   = f"{BASE}/runs/{reg['cnn_run']}"
 REFS_NPZ  = f"{BASE}/{reg['refs']}"
-GT_CSV    = f"{BASE}/training_v3/gt_v3_points.csv"
-IMG_DIRS = (sorted(glob.glob(f"{BASE}/images/*")) +      # new store first
-            [f"{BASE}/labeled-images/raw_images",         # legacy fallback
-             f"{BASE}/non_turtles", f"{BASE}/unreviewed"])
+GT_CSV    = f"{BASE}/ledger/gt_points.csv"
+IMG_DIRS = sorted(glob.glob(f"{BASE}/images/*"))   # immutable store, by flight
 OUT = f"{BASE}/instruments/{GEN}/posthoc"
 os.makedirs(OUT, exist_ok=True)
 print(f"{GEN} frozen at T_ENS={T_ENS} | universe {UNIV_TAG}")

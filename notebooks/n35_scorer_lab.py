@@ -24,7 +24,7 @@
 import os, glob, json, csv, re, time
 import numpy as np
 
-BASE = "/content/drive/MyDrive/salt_marsh/turtles/from_mass"
+BASE = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
 GEN  = "r3"
 LABD = f"{BASE}/scorer_lab"
 os.makedirs(LABD, exist_ok=True)
@@ -35,7 +35,7 @@ UNIV_TAG = reg["universes"]["labeled130"]
 UNIV_DIR = f"{BASE}/universes/{UNIV_TAG}"
 PROBE_RUN = f"{BASE}/runs/{reg['probe_run']}"
 CNN_RUN   = f"{BASE}/runs/{reg['cnn_run']}"
-GT_CSV   = f"{BASE}/training_v3/gt_v3_points.csv"
+GT_CSV   = f"{BASE}/ledger/gt_points.csv"
 
 LEDGER = f"{BASE}/experiments.jsonl"
 def log(kind, **data):
