@@ -29,6 +29,19 @@
 import os, glob
 
 BASE     = "/content/drive/MyDrive/salt_marsh/turtles/clean_data"
+
+# preflight: refuse to run against a missing or half-migrated installation
+# (otherwise makedirs below would silently scaffold empty folders in the
+# wrong place and the failure would surface two cells later, confusingly)
+for _p, _why in [
+        (f"{BASE}/frame_status.csv", "the review register"),
+        (f"{BASE}/ledger/gt_points.csv", "the GT ledger"),
+        (f"{BASE}/images", "the image store (images/<flight>/)"),
+        (f"{BASE}/instruments", "the instruments folder")]:
+    assert os.path.exists(_p), (
+        f"clean_data installation incomplete: missing {_why} at {_p}\n"
+        f"check that Drive is mounted and tools/migrate_to_clean_data "
+        f"ran to PASS")
 SAM_CKPT = f"{BASE}/sam_vit_h_4b8939.pth"
 IMG_DIRS = sorted(glob.glob(f"{BASE}/images/*"))   # immutable store, by flight
 
