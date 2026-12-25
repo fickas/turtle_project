@@ -63,6 +63,18 @@ calibration references, certification, post-hoc reports),
 imagery. Imagery and ground truth are available on request pending
 agency approval.
 
+## New flight checklist
+
+When a new survey's imagery arrives: run `tools/ingest_flight.py`
+(copies frames into `images/<flight>/` with canonical names, registers
+them as unreviewed in `frame_status.csv`, and audits flight altitude
+against the instrument's calibrated regime); score the flight with the
+apply section of `n6_apply_certify.py` (`FLIGHT = "<name>"`); review
+every frame in the app; verdicts update the register and confirmed
+animals append to the ledger with assisted provenance. The count is the
+human-verified detections at the frozen threshold - the instrument is
+never retrained mid-comparison.
+
 ## Review app
 
 `app/terrapin_review.html` is a standalone, offline review tool: it loads

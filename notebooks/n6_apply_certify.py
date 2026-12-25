@@ -174,13 +174,17 @@ json.dump(full, open(rp, "w"), indent=2)
 print(f"\ncertification written to registry and {CERT_DIR}/certification.json")
 
 # %% ===== CELL 4: APPLY - config + SAM environment ==========================
-# Point APPLY_DIR at a folder of NEW survey JPEGs. Proposal settings come
-# from the frozen universe spec - nothing is set by hand here.
+# Score a flight that tools/ingest_flight.py has installed: set FLIGHT
+# to its folder name under images/. Proposal settings come from the
+# frozen universe spec - nothing is set by hand here.
 import sys, subprocess, urllib.request, time
 import numpy as np
 
-APPLY_DIR = f"{BASE}/survey2_frames"          # <- the new frames
-RUN_TAG   = f"{GEN}-{time.strftime('%Y-%m-%d')}"
+FLIGHT    = "survey2-2027xxxx"                # <- an ingested flight
+APPLY_DIR = f"{BASE}/images/{FLIGHT}"
+assert os.path.isdir(APPLY_DIR), \
+    f"flight not installed: run tools/ingest_flight for '{FLIGHT}' first"
+RUN_TAG   = f"{GEN}-{FLIGHT}"
 APPLY_OUT = f"{BASE}/production_store/{RUN_TAG}/frames"
 os.makedirs(APPLY_OUT, exist_ok=True)
 
